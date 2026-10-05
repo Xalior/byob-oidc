@@ -11,7 +11,6 @@ export const sendConfirmationEmail = async (email: string, confirmation_code: st
     const confirmationUrl = `${_config.provider_url}confirm?${confirmation_code}`;
 
     const info = await transporter.sendMail({
-        from: `"${_config.site_name}" <noreply@${_config.hostname}>`,
         to: email,
         subject: `✔ ${_config.site_name} Account Confirmation`,
         text: `${_config.site_name} Account Confirmation Email
@@ -30,7 +29,6 @@ export const sendPasswordResetEmail = async (email: string, confirmation_code: s
     const resetPasswordUrl = `${_config.provider_url}reset_password?${confirmation_code}`;
 
     const info = await transporter.sendMail({
-        from: `"${_config.site_name}" <noreply@${_config.hostname}>`,
         to: email,
         subject: `✔ ${_config.site_name} Password Reset`,
         text: `${_config.site_name} Password Reset Email

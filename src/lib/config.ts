@@ -44,8 +44,14 @@ export const env = createEnv({
         SMTP_SECURE: z.string().default("false")
           .refine((s) => s === "true" || s === "false")
           .transform((s) => s === "true"),
+        SMTP_REQUIRE_TLS: z.string().default("false")
+          .refine((s) => s === "true" || s === "false")
+          .transform((s) => s === "true"),
         SMTP_USER: z.string().optional(),
         SMTP_PASS: z.string().optional(),
+        SMTP_FROM: z.string().email().or(z.literal("")).optional(),
+        SMTP_FROM_NAME: z.string().optional(),
+        SMTP_REPLY_TO: z.string().email().or(z.literal("")).optional(),
 
         // Legacy — still validated but read by plugins directly from process.env
         DATABASE_URL: z.string().nonempty("MySQL database URL must not be empty"),
@@ -94,10 +100,15 @@ export interface AppConfig {
         host: string;
         port: number;
         secure: boolean;
+        require_tls: boolean;
         auth: {
             user: string | undefined;
             pass: string | undefined;
         };
+        /** Sender address and envelope sender. Unset means noreply@<hostname>. */
+        from: string | undefined;
+        from_name: string;
+        reply_to: string | undefined;
     };
     // Legacy (still available for backwards compat)
     database_url: string;
@@ -139,10 +150,14 @@ export const config: AppConfig = {
         host: env.SMTP_HOST,
         port: env.SMTP_PORT,
         secure: env.SMTP_SECURE,
+        require_tls: env.SMTP_REQUIRE_TLS,
         auth: {
             user: env.SMTP_USER,
             pass: env.SMTP_PASS,
         },
+        from: env.SMTP_FROM || undefined,
+        from_name: env.SMTP_FROM_NAME || env.SITE_NAME,
+        reply_to: env.SMTP_REPLY_TO || undefined,
     },
 
     // Legacy

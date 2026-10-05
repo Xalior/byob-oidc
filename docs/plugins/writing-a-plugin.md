@@ -436,8 +436,9 @@ const plugin = {
         const session = services.getSession();
         await session.set('my-key', { data: 'value' }, 3600);
 
-        // Send an email
-        await services.transporter.sendMail({ from: '...', to: '...', subject: '...' });
+        // Send an email. The core sets From, Reply-To and the envelope sender
+        // from the SMTP_* settings; pass `from` only to change the From header.
+        await services.transporter.sendMail({ to: '...', subject: '...' });
     },
 };
 ```

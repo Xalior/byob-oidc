@@ -62,8 +62,19 @@ CLIENT_SECRET=OWN_CLIENT_SECRET
 SMTP_HOST=smtp.relay.com
 SMTP_PORT=25
 SMTP_SECURE=false
+# Refuse to send unless the server offers STARTTLS. Ignored when SMTP_SECURE=true.
+SMTP_REQUIRE_TLS=false
+# Credentials are sent only when SMTP_USER is set.
 SMTP_USER=
 SMTP_PASS=
+
+# Sender address. It is also the envelope sender, so bounces go to it.
+# Unset, mail comes from noreply@<HOSTNAME>.
+# SMTP_FROM=accounts@example.com
+# Display name for the sender. Defaults to SITE_NAME.
+# SMTP_FROM_NAME=Example Accounts
+# Address that replies go to. Unset, replies go to the sender.
+# SMTP_REPLY_TO=support@example.com
 
 # -----------------------------------------------------------------------------
 # Provider: simple-sql

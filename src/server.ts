@@ -17,6 +17,7 @@ import csrf from "@dr.pogodin/csurf";
 
 import { config } from './lib/config.js';
 import { buildOIDCConfig } from './lib/oidc-config.js';
+import { verifyTransporter } from './lib/email.js';
 import { initializePlugins, getTheme, getSession, getProvider, getExtensions } from './plugins/registry.js';
 import { Client } from './models/clients.js';
 import type { LoginField } from './plugins/provider/interface.js';
@@ -114,6 +115,9 @@ try {
         extensions: config.extensions,
         plugin_dir: config.plugin_dir,
     }, pluginConfig);
+
+    // Not awaited: a slow or unreachable mail server must not hold up startup.
+    void verifyTransporter();
 
     // ── 2. Wire client finder into session adapter ─────────────────────
     const sessionPlugin = getSession();

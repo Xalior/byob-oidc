@@ -128,8 +128,12 @@ Your theme's `assetsDir()` must return a valid absolute path. The core mounts it
 | `SMTP_HOST` | SMTP relay hostname | _(required for email)_ |
 | `SMTP_PORT` | SMTP relay port | `25` |
 | `SMTP_SECURE` | Use TLS | `false` |
-| `SMTP_USER` | SMTP auth user | _(optional)_ |
+| `SMTP_REQUIRE_TLS` | Refuse to send unless the server offers STARTTLS | `false` |
+| `SMTP_USER` | SMTP auth user, credentials are sent only when set | _(optional)_ |
 | `SMTP_PASS` | SMTP auth password | _(optional)_ |
+| `SMTP_FROM` | Sender address, also the envelope sender that receives bounces | `noreply@<HOSTNAME>` |
+| `SMTP_FROM_NAME` | Sender display name | `SITE_NAME` |
+| `SMTP_REPLY_TO` | Address that replies go to | _(optional)_ |
 
 ### Plugin Selection
 

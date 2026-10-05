@@ -159,8 +159,14 @@ Multiple MFA plugins can be enabled simultaneously (`MFA=otp,none`). Users choos
 | `SMTP_HOST` | *(required)* | SMTP relay hostname |
 | `SMTP_PORT` | `25` | SMTP port |
 | `SMTP_SECURE` | `false` | Use SSL/TLS |
-| `SMTP_USER` | *(optional)* | SMTP username |
+| `SMTP_REQUIRE_TLS` | `false` | Refuse to send unless the server offers STARTTLS |
+| `SMTP_USER` | *(optional)* | SMTP username. Credentials are sent only when this is set |
 | `SMTP_PASS` | *(optional)* | SMTP password |
+| `SMTP_FROM` | `noreply@<HOSTNAME>` | Sender address, also the envelope sender that receives bounces |
+| `SMTP_FROM_NAME` | `SITE_NAME` | Sender display name |
+| `SMTP_REPLY_TO` | *(optional)* | Address that replies go to |
+
+The server checks the SMTP connection at startup. If the check fails it logs a warning and starts anyway.
 
 ### Provider: simple-sql
 

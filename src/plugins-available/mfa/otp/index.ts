@@ -48,7 +48,6 @@ const plugin: MFAPlugin = {
         const resetPasswordUrl = `${_config.provider_url}lost_password`;
 
         await transporter.sendMail({
-            from: `"${_config.site_name}" <noreply@${_config.hostname}>`,
             to: email,
             subject: `🔒 ${_config.site_name} Login PIN`,
             text: `${_config.site_name} Login PIN
