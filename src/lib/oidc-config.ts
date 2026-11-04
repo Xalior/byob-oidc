@@ -2,6 +2,19 @@ import jwks from '../../data/jwks.json' with { type: "json" };
 import type { AppConfig } from './config.ts';
 
 /**
+ * Add everything the current request asks for to a grant. byob grants every
+ * consent, so oidc-provider never has a consent prompt to raise. oidc-provider
+ * has already dropped the scopes and claims it does not know; a granted claim
+ * that the account has no value for is simply absent from the tokens.
+ */
+function grantRequested(ctx: any, grant: any): void {
+    const scopes = [...ctx.oidc.requestParamOIDCScopes];
+    if (scopes.length) grant.addOIDCScope(scopes.join(' '));
+    const claims = [...ctx.oidc.requestParamClaims];
+    if (claims.length) grant.addOIDCClaims(claims);
+}
+
+/**
  * Build the oidc-provider configuration object.
  * Isolates all oidc-provider-specific types and config here so the rest of
  * the app doesn't depend on oidc-provider's API surface.
@@ -63,9 +76,10 @@ export function buildOIDCConfig(appConfig: AppConfig) {
 
                 if (ctx.oidc.account && (grant.exp as number) < ctx.oidc.session.exp) {
                     grant.exp = ctx.oidc.session.exp;
-                    await grant.save();
                 }
 
+                grantRequested(ctx, grant);
+                await grant.save();
                 return grant;
             } else {
                 const grant = new ctx.oidc.provider.Grant({
@@ -76,6 +90,7 @@ export function buildOIDCConfig(appConfig: AppConfig) {
                 grant.addOIDCScope('openid email profile refresh_token');
                 grant.addOIDCClaims(['display_name']);
                 grant.addResourceScope('urn:example:resource-indicator', 'api:read api:write');
+                grantRequested(ctx, grant);
                 await grant.save();
                 return grant;
             }
@@ -90,6 +105,7 @@ export function buildOIDCConfig(appConfig: AppConfig) {
         },
 
         features: {
+            claimsParameter: { enabled: true },
             clientCredentials: { enabled: true },
             introspection: { enabled: true },
             devInteractions: { enabled: false },

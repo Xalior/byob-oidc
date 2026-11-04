@@ -10,12 +10,14 @@
 - `SMTP_FROM`, `SMTP_FROM_NAME` and `SMTP_REPLY_TO` set the sender of every email. `SMTP_FROM` is also the envelope sender, so bounces go to it. Unset, mail comes from `noreply@<HOSTNAME>` with `SITE_NAME` as the display name, as before. A plugin that passes its own `from` changes the From header only; the envelope sender stays `SMTP_FROM`. The server refuses to start when `SMTP_FROM` or `SMTP_REPLY_TO` is not a plain email address.
 - `SMTP_REQUIRE_TLS=true` makes sending fail when the mail server does not offer STARTTLS.
 - The server checks the SMTP connection at startup. A failed check logs a warning and the server starts anyway.
+- Apps can use the OIDC `claims` request parameter to ask for claims in the ID token itself. Nextcloud's `user_oidc` app asks for the user's name and email this way, and left them empty without it.
 - The theme documentation now lists the values a template must use, and what breaks without each one. We added those values and expected every template to use them without writing that down, so a theme could look right and still render a field nobody can fill in.
 
 ### Changed
 - The `lru` session plugin now uses the `lru-cache` package. It was an unbounded `Map` swept every 30 seconds, so it grew until the process ran out of memory. `SESSION_LRU_MAX` sets how many entries it holds, default 10000. Eviction can end a session that has not expired, so keep that limit above the number of live sessions.
 
 ### Fixed
+- An app that asked for more than the fixed default grant, or sent `prompt=consent`, got an HTTP 500 error instead of a login. The server has no consent page and threw an error when oidc-provider asked for consent. It now grants every request in full: whatever an app asks for is added to its grant, and a consent prompt is granted without asking the user. A granted claim that the account has no value for is left out of the tokens.
 - An empty `SMTP_USER` still made the server try to log in to the mail server with empty credentials, so every email failed when the mail server offered authentication. Credentials are now sent only when `SMTP_USER` is set.
 - The login field only took email addresses, which was fine while `simple-sql` was the only provider. `stdio-auth` uses whatever name the backend knows, and the browser would not submit one without an `@` in it. The provider now defines the field. Define nothing and it stays an email box, so `simple-sql` is unchanged. `stdio-auth` asks for a username. `LOGIN_LABEL` renames the field, whichever provider is running.
 - Sign up, Reset Password and Profile led to 404 pages under every provider but `simple-sql`, the only one that serves those routes. Reset Password had no setting to turn it off at all. Providers now define which of those pages they serve, and a link disappears when nothing is behind it. Registration still needs `CLIENT_FEATURES_REGISTRATION` as well.

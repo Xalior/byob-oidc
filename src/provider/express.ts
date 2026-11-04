@@ -37,6 +37,7 @@ interface OIDCProvider {
         find: (clientId: string) => Promise<any>;
     };
     Grant: {
+        new (properties: { accountId?: string; clientId: string }): any;
         find: (grantId: string) => Promise<any>;
     };
 }
@@ -46,8 +47,9 @@ export default (app: Application, provider: OIDCProvider): void => {
     app.get('/interaction/:uid', setNoCache, async (req: Request, res: Response, next: NextFunction) => {
         try {
             const {
-                uid, prompt, params, session,
+                uid, prompt, params, session, grantId,
             } = await provider.interactionDetails(req, res);
+            const promptDetails = prompt.details;
 
             const client = await provider.Client.find(params.client_id);
 
@@ -89,7 +91,18 @@ export default (app: Application, provider: OIDCProvider): void => {
                 }
 
                 case 'consent': {
-                    throw(new Error(`Unexpected consent request`));
+                    // byob grants every consent: add whatever the prompt says
+                    // is missing and finish without asking the user.
+                    const grant = grantId
+                        ? await provider.Grant.find(grantId)
+                        : new provider.Grant({ accountId: session?.accountId, clientId: params.client_id });
+                    if (promptDetails.missingOIDCScope) grant.addOIDCScope(promptDetails.missingOIDCScope.join(' '));
+                    if (promptDetails.missingOIDCClaims) grant.addOIDCClaims(promptDetails.missingOIDCClaims);
+                    for (const [indicator, scopes] of Object.entries(promptDetails.missingResourceScopes || {})) {
+                        grant.addResourceScope(indicator, (scopes as string[]).join(' '));
+                    }
+                    const savedGrantId = await grant.save();
+                    return await provider.interactionFinished(req, res, { consent: { grantId: savedGrantId } }, { mergeWithLastSubmission: true });
                 }
 
                 default:
