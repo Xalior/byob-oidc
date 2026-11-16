@@ -37,6 +37,9 @@ export const env = createEnv({
         DEBUG_ACCOUNT: z.string().default("false")
           .refine((s) => s === "true" || s === "false")
           .transform((s) => s === "true"),
+        DEBUG_AUTH: z.string().default("false")
+          .refine((s) => s === "true" || s === "false")
+          .transform((s) => s === "true"),
 
         // SMTP (core service — used by MFA and providers)
         SMTP_HOST: z.string().nonempty("SMTP relay must not be empty"),
@@ -94,6 +97,7 @@ export interface AppConfig {
     debug: {
         adapter: boolean;
         account: boolean;
+        auth: boolean;
     };
     // SMTP
     smtp: {
@@ -144,6 +148,7 @@ export const config: AppConfig = {
     debug: {
         adapter: env.DEBUG_ADAPTER,
         account: env.DEBUG_ACCOUNT,
+        auth: env.DEBUG_AUTH,
     },
 
     smtp: {

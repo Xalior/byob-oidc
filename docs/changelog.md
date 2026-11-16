@@ -12,11 +12,15 @@
 - The server checks the SMTP connection at startup. A failed check logs a warning and the server starts anyway.
 - Apps can use the OIDC `claims` request parameter to ask for claims in the ID token itself. Nextcloud's `user_oidc` app asks for the user's name and email this way, and left them empty without it.
 - The theme documentation now lists the values a template must use, and what breaks without each one. We added those values and expected every template to use them without writing that down, so a theme could look right and still render a field nobody can fill in.
+- `DEBUG_AUTH=true` logs what the auth pages receive: form bodies and validation errors, confirmation and reset codes, the user row behind a reset, and the login session. These include typed passwords and password hashes. It defaults to `false`.
 
 ### Changed
+- `simple-sql` no longer prints form bodies, validation errors, confirmation codes or reset details unless `DEBUG_AUTH=true`. The login page no longer prints the session unless `DEBUG_AUTH=true`.
 - The `lru` session plugin now uses the `lru-cache` package. It was an unbounded `Map` swept every 30 seconds, so it grew until the process ran out of memory. `SESSION_LRU_MAX` sets how many entries it holds, default 10000. Eviction can end a session that has not expired, so keep that limit above the number of live sessions.
 
 ### Fixed
+- A locked account stayed locked after a password reset, because the reset did not clear the failed-login count. Login kept asking for a reset, and the reset changed nothing. A reset now clears the count.
+- Password reset links never expired. They now expire 30 minutes after they are sent. An expired or unknown link goes back to the Reset Password page with a message.
 - An app that asked for more than the fixed default grant, or sent `prompt=consent`, got an HTTP 500 error instead of a login. The server has no consent page and threw an error when oidc-provider asked for consent. It now grants every request in full: whatever an app asks for is added to its grant, and a consent prompt is granted without asking the user. A granted claim that the account has no value for is left out of the tokens.
 - An empty `SMTP_USER` still made the server try to log in to the mail server with empty credentials, so every email failed when the mail server offered authentication. Credentials are now sent only when `SMTP_USER` is set.
 - The login field only took email addresses, which was fine while `simple-sql` was the only provider. `stdio-auth` uses whatever name the backend knows, and the browser would not submit one without an `@` in it. The provider now defines the field. Define nothing and it stays an email box, so `simple-sql` is unchanged. `stdio-auth` asks for a username. `LOGIN_LABEL` renames the field, whichever provider is running.

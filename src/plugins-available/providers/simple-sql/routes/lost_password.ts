@@ -5,6 +5,7 @@ import { eq, and } from "drizzle-orm";
 import { sendPasswordResetEmail } from '../email.ts';
 import { nanoid } from "nanoid";
 import { Request, Response, NextFunction, Application } from 'express';
+import { debugAuth } from "../debug.ts";
 import {FieldValidationError} from "express-validator/lib/base.js";
 
 export default (app: Application): void => {
@@ -30,7 +31,7 @@ export default (app: Application): void => {
                 }
 
                 const validation_errors = validationResult(req)?.array() as FieldValidationError[];
-                console.log("validation_errors",validation_errors);
+                debugAuth("validation_errors",validation_errors);
                 if(validation_errors && validation_errors.length) {
                     req.body.errors = [];
 
@@ -38,7 +39,7 @@ export default (app: Application): void => {
                         req.body.errors[error.path] = error.msg;
                     })
 
-                    console.log("req.body being sent to conf_form", req.body);
+                    debugAuth("req.body being sent to conf_form", req.body);
                     return res.render('lost_password', {
                         conf_form: req.body
                     });

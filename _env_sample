@@ -127,3 +127,4 @@ CLAIMS_EMAIL=email,verified,suspended,display_name
 VERBOSE=true
 DEBUG_ADAPTER=false
 DEBUG_ACCOUNT=false
+DEBUG_AUTH=false

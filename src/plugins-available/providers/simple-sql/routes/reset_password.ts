@@ -1,12 +1,16 @@
 import { check, validationResult, matchedData } from 'express-validator';
 import { users, confirmation_codes } from '../schema.ts';
 import { getDb } from "../db.ts";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { sendPasswordResetEmail } from "../email.ts";
 import { nanoid } from "nanoid";
 import { generateAccountId, hashAccountPassword } from "../account.ts";
 import { Request, Response, NextFunction, Application } from 'express';
+import { debugAuth } from "../debug.ts";
 import {FieldValidationError} from "express-validator/lib/base.js";
+
+// A reset link is valid for 30 minutes after it is sent.
+const notExpired = sql`${confirmation_codes.created_at} >= NOW() - INTERVAL 30 MINUTE`;
 
 export default (app: Application): void => {
     app.get('/reset_password', async (req: Request, res: Response, next: NextFunction) => {
@@ -19,15 +23,16 @@ export default (app: Application): void => {
                 .where(
                     and(
                         eq(confirmation_codes.confirmation_code, query_string),
-                        eq(confirmation_codes.used, 0)
+                        eq(confirmation_codes.used, 0),
+                        notExpired
                     )
                 )
                 .limit(1))[0];
 
             if(!confirmation_code) {
-                req.flash('error', 'Confirmation code not recognized!');
+                req.flash('error', 'This password reset link is not valid or has expired. Please request a new one.');
 
-                return res.redirect(`/`);
+                return res.redirect(`/lost_password`);
             }
 
             return res.render('reset_password', {
@@ -67,7 +72,7 @@ export default (app: Application): void => {
                 const validation_errors = result.array() as FieldValidationError[];
 
                 if(validation_errors && validation_errors.length) {
-                    console.error(validation_errors);
+                    debugAuth(validation_errors);
                     req.body.errors = [];
 
                     validation_errors.forEach((error) => {
@@ -82,8 +87,6 @@ export default (app: Application): void => {
                     });
                 }
 
-                const age_limit = new Date(Date.now() - (60*30));
-
                 // Search for a confirmation code that matches the raw query string
                 const confirmation_code = (await getDb().select()
                     .from(confirmation_codes)
@@ -92,12 +95,19 @@ export default (app: Application): void => {
                         and(
                             eq(confirmation_codes.user_id, users.id),
                             eq(confirmation_codes.used, 0),
-                            eq(confirmation_codes.confirmation_code, query_string)
+                            eq(confirmation_codes.confirmation_code, query_string),
+                            notExpired
                         )
                     )
                     .limit(1))[0];
 
-                console.log("confirmation_details:", confirmation_code);
+                debugAuth("confirmation_details:", confirmation_code);
+
+                if(!confirmation_code) {
+                    req.flash('error', 'This password reset link is not valid or has expired. Please request a new one.');
+
+                    return res.redirect(`/lost_password`);
+                }
 
                 const reset_form = matchedData(req, { includeOptionals: true });
 
@@ -105,6 +115,7 @@ export default (app: Application): void => {
                 if(confirmation_code?.users?.email === reset_form.email) {
                     await getDb().update(users).set({
                         password: await hashAccountPassword(reset_form.password_1),
+                        login_attempts: 0,
                     }).where(
                         eq(users.id, confirmation_code.users.id)
                     );
@@ -122,7 +133,7 @@ export default (app: Application): void => {
                 } else {
                     if(!req.body.errors) {req.body.errors = {};}
                     req.body.errors.email = "Please confirm your email address matches your account..."
-                    console.log("Failing ",confirmation_code, " VS ", reset_form);
+                    debugAuth("Failing ",confirmation_code, " VS ", reset_form);
                 }
 
                 return res.render('reset_password', {

@@ -7,6 +7,7 @@ import {nanoid} from "nanoid";
 import {generateAccountId, hashAccountPassword} from "../account.ts";
 import { Request, Response, NextFunction, Application } from 'express';
 import {config} from '../../../../lib/config.ts'
+import { debugAuth } from "../debug.ts";
 import {FieldValidationError} from "express-validator/lib/base.js";
 
 export default (app: Application): void => {
@@ -86,7 +87,7 @@ export default (app: Application): void => {
                     return res.redirect(`/confirm?email=${req.body.email}`);
                 }
 
-                console.log("validationResult(req)",validationResult(req));
+                debugAuth("validationResult(req)",validationResult(req));
 
                 const result = validationResult(req);
                 const validation_errors = result.array() as FieldValidationError[];

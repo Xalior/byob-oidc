@@ -69,7 +69,7 @@ export default (app: Application, provider: OIDCProvider): void => {
                 scopes,
             }));
 
-            console.log("Login Form Session: ", req.session, new Date().toISOString());
+            if (config.debug.auth) console.log("Login Form Session: ", req.session, new Date().toISOString());
 
             switch (prompt.name) {
                 case 'login': {

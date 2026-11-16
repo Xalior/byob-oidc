@@ -195,6 +195,7 @@ The server checks the SMTP connection at startup. If the check fails it logs a w
 |---|---|---|
 | `DEBUG_ADAPTER` | `false` | Log session adapter operations |
 | `DEBUG_ACCOUNT` | `false` | Log account lookups |
+| `DEBUG_AUTH` | `false` | Log auth form bodies, confirmation and reset codes, and login sessions. These include passwords and password hashes |
 
 ## Development
 

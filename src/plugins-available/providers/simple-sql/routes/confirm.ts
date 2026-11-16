@@ -1,6 +1,7 @@
 import { users, confirmation_codes } from "../schema.ts";
 import { getDb } from "../db.ts";
 import { eq, and, gte } from "drizzle-orm";
+import { debugAuth } from "../debug.ts";
 import { Request, Response, NextFunction, Application } from 'express';
 
 export default (app: Application): void => {
@@ -9,7 +10,7 @@ export default (app: Application): void => {
             const age_limit = new Date(Date.now() - (60*30));
             const query_string = req.url.replace(/^\/confirm\?/, '');
 
-            console.log("query_string:", query_string);
+            debugAuth("query_string:", query_string);
             // Search for a confirmation code that matches the raw query string
             const confirmation_code = await getDb().select()
             .from(confirmation_codes)
@@ -18,7 +19,7 @@ export default (app: Application): void => {
             )
             .limit(1);
 
-            console.log("confirmation_code:", confirmation_code);
+            debugAuth("confirmation_code:", confirmation_code);
 
             // If we found it, mark the user as confirmed, and redir to login
             if(confirmation_code.length) {
