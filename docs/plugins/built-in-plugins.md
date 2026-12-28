@@ -238,4 +238,41 @@ Pass-through MFA that never challenges. `requiresChallenge()` always returns `fa
 
 ## Extensions
 
-No built-in extensions ship with BYOB-OIDC. The extension infrastructure is in place for user-contributed plugins. See [Writing a Plugin](./writing-a-plugin.md#example-5-extension-plugin) for examples.
+### nbnid
+
+**Location:** `src/plugins-available/extensions/nbnid/`
+**Env var:** `EXTENSIONS=nbnid`
+
+Pairs ZX Spectrum Nexts with accounts over a TCP socket, and tells other services which account a Next belongs to.
+
+**Files:**
+```
+nbnid/
+  index.ts           # Plugin entry point
+  settings.ts        # Environment variables
+  pairing.ts         # Pairing socket and the pairings in progress
+  routes.ts          # Pages, and the login check for services
+  store.ts           # Queries on nbnid_keys
+  schema.ts          # Drizzle definition of nbnid_keys
+  schema.sql         # SQL that makes the table
+  keys.ts            # Key derivation and mac
+  qr.ts              # QR API client
+  address.ts         # One spelling for each IP address
+  display.ts         # Display name as plain text
+  make-key.ts        # Makes the server's key
+  views/             # Mustache pages
+```
+
+**Required env vars:**
+| Variable | Description |
+|---|---|
+| `NBNID_SERVER_KEY_FILE` | The server's private X25519 key |
+| `NBNID_QR_API_URL` | Address of the QR API |
+| `NBNID_QR_API_TOKEN` | Bearer token for the QR API |
+
+**Database tables owned:**
+- `nbnid_keys` -- the key of each paired Next. Make it from `schema.sql`; the plugin does not make it.
+
+Set-up, the other settings, the endpoints and deployment are in [The nbnid extension](./nbnid.md).
+
+To write your own extension, see [Writing a Plugin](./writing-a-plugin.md#example-5-extension-plugin).

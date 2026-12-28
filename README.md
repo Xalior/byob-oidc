@@ -94,7 +94,7 @@ src/
       otp/                   # Email one-time password
       none/                  # Pass-through (no MFA)
     extensions/
-      # Future: discord/, patreon/, etc.
+      nbnid/                 # ZX Spectrum Next pairing
 ```
 
 ### Built-in Plugins
@@ -121,7 +121,9 @@ Themes can override individual Mustache layout templates. Missing templates fall
 Multiple MFA plugins can be enabled simultaneously (`MFA=otp,none`). Users choose which to use.
 
 **Extensions:**
-- No built-in extensions yet. The plugin type supports custom routes, middleware, OIDC claims/scopes, and account linking.
+- `nbnid` — pairs ZX Spectrum Nexts with accounts. See [The nbnid extension](docs/plugins/nbnid.md)
+
+The plugin type supports custom routes, middleware, OIDC claims/scopes, and account linking.
 
 ## Environment Variables
 

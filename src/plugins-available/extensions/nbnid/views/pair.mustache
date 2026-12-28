@@ -1,0 +1,26 @@
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-9 col-lg-7 col-xl-6">
+            <h1 class="h3 text-center mb-4">Pair a Next</h1>
+            <div class="card">
+                <div class="card-body p-4 text-center" id="nbnid-pairing" data-state="{{state}}">
+                    {{#pending}}
+                    <p class="display-4 font-monospace" id="nbnid-check">{{check}}</p>
+                    <p>Approve only if your Next shows this code.</p>
+                    <form method="POST" action="/nbnid/pair?_csrf={{csrfToken}}">
+                        <input type="hidden" name="authcode" value="{{authcode}}">
+                        <button class="btn btn-primary" type="submit" name="action" value="approve">Approve</button>
+                        <button class="btn btn-secondary" type="submit" name="action" value="deny">Deny</button>
+                    </form>
+                    {{/pending}}
+                    {{#waiting}}<p class="mb-0">Waiting for the Next</p>{{/waiting}}
+                    {{#paired}}<p class="mb-0">Paired</p>{{/paired}}
+                    {{#denied}}<p class="mb-0">Denied</p>{{/denied}}
+                    {{#failed}}<p class="mb-0">Pairing failed</p>{{/failed}}
+                    {{#ended}}<p class="mb-0">Pairing expired or closed</p>{{/ended}}
+                </div>
+            </div>
+            <p class="text-center mt-3"><a href="/nbnid">Your Nexts</a></p>
+        </div>
+    </div>
+</div>

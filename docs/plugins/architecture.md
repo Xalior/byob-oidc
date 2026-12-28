@@ -31,7 +31,7 @@ src/
       otp/index.ts
       none/index.ts
     extensions/
-      (none yet)
+      nbnid/index.ts
 ```
 
 ## Plugin Lifecycle

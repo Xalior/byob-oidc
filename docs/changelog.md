@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- New `nbnid` extension. It pairs ZX Spectrum Nexts with accounts and tells other services which account a Next belongs to. See [The nbnid extension](plugins/nbnid.md).
 - New `stdio-auth` provider. It runs a command you supply. The command reads a JSON request on standard input and answers with JSON on standard output, so accounts can live in a file, a directory server, or the host operating system. Passwords go in on standard input only, never the command line or the environment. The contract a command must follow is in [The stdio-auth provider](plugins/stdio-auth.md).
 - Two example backends under `examples/backends/`. The file backend keeps accounts in a JSON file with scrypt hashed passwords, and runs anywhere Node runs. The PAM backend uses the accounts of the Linux machine the server runs on. Reading shadow passwords needs privilege, and that privilege sits in one small setuid helper rather than in the identity provider.
 - `BIND_ADDRESS` sets the interface the server listens on. It defaults to `0.0.0.0`, which is what the server did before. Name one address when a reverse proxy handles TLS, and the server stops answering on the machine's other interfaces.

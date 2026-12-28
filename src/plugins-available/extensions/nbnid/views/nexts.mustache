@@ -1,0 +1,37 @@
+<div class="container">
+    <h1 class="h3 text-center mb-4">Your Nexts</h1>
+    {{#nexts.length}}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Key</th>
+                    <th scope="col">Paired</th>
+                    <th scope="col">Last seen</th>
+                    <th scope="col">Address</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#nexts}}
+                <tr data-key="{{id}}">
+                    <td class="font-monospace">{{id}}</td>
+                    <td>{{paired}}</td>
+                    <td>{{seen}}</td>
+                    <td>{{address}}</td>
+                    <td class="text-end">
+                        <form method="POST" action="/nbnid/remove?_csrf={{csrfToken}}">
+                            <input type="hidden" name="id" value="{{id}}">
+                            <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                {{/nexts}}
+            </tbody>
+        </table>
+    </div>
+    {{/nexts.length}}
+    {{^nexts.length}}
+    <p class="text-center">None</p>
+    {{/nexts.length}}
+</div>

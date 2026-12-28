@@ -13,6 +13,7 @@ This document is the entry point for understanding, using, and writing plugins.
 | [Plugin Interfaces](./interfaces.md) | Complete API reference for all five plugin types |
 | [Built-in Plugins](./built-in-plugins.md) | Documentation of the plugins that ship with BYOB-OIDC |
 | [The stdio-auth provider](./stdio-auth.md) | Contract for authenticating against a command you supply |
+| [The nbnid extension](./nbnid.md) | Pairing ZX Spectrum Nexts with accounts, and the login check for services |
 | [Deploying Plugins](./deploying-plugins.md) | How to install and configure third-party plugins |
 | [PLAN: External Plugin Loading](./PLAN-external-plugin-loading.md) | Plan for features not yet implemented (prebuilt bundle support) |
 
@@ -26,7 +27,7 @@ BYOB-OIDC ships with working defaults. Out of the box:
 | **Session** | `redis` (Redis JSON) | `lru` (in-memory, dev only) |
 | **Theme** | `nbn24` (Bootstrap 5) | `d3code`, `robotic`, `xalior` |
 | **MFA** | `otp` (email PIN) | `none` (disabled) |
-| **Extensions** | _(none)_ | Write your own |
+| **Extensions** | _(none)_ | `nbnid` (ZX Spectrum Next pairing), or write your own |
 
 Select plugins via environment variables:
 

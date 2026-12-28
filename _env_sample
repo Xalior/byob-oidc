@@ -46,7 +46,7 @@ THEME=nbn24
 MFA=otp
 
 # Extensions: optional features (comma-separated, multiple active)
-# Available: (none built-in yet)
+# Available: nbnid
 EXTENSIONS=
 
 # -----------------------------------------------------------------------------
@@ -104,6 +104,20 @@ CACHE_URL=redis://host:6379/
 # -----------------------------------------------------------------------------
 # Entries held before the least recently used one is evicted.
 # SESSION_LRU_MAX=10000
+
+# -----------------------------------------------------------------------------
+# Extension: nbnid
+# -----------------------------------------------------------------------------
+# See docs/plugins/nbnid.md.
+# NBNID_SERVER_KEY_FILE=data/nbnid.pem
+# NBNID_QR_API_URL=https://qr.example.com/api/qr
+# NBNID_QR_API_TOKEN=
+# NBNID_PAIR_HOST=0.0.0.0
+# NBNID_PAIR_PORT=48130
+# NBNID_PAIR_SECONDS=300
+# NBNID_PAIRS_PER_MINUTE=10
+# NBNID_MAX_SOCKETS=100
+# NBNID_TRUST_DAYS=7
 
 # -----------------------------------------------------------------------------
 # Optional Integrations
