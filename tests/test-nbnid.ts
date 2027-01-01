@@ -36,7 +36,7 @@ const REDIS_IMAGE = 'redis/redis-stack-server:7.4.0-v3';
 
 // Short, so that the expiry test does not wait long
 const PAIR_SECONDS = 8;
-const PAIRS_PER_MINUTE = 60;
+const PAIRS_PER_MINUTE = 120;
 const MAX_SOCKETS = 20;
 const QR_TOKEN = randomBytes(12).toString('hex');
 const PASSWORD = 'correct horse battery';
@@ -249,9 +249,14 @@ class Browser {
     }
 }
 
+const plain = (html: string) => unescaped(html)
+    .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
 const unescaped = (text: string) => text.replace(/&#x([0-9A-F]{2});/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
 const csrf = (page: Page) => unescaped(/name="_csrf" value="([^"]+)"/.exec(page.body)![1]);
 const state = (page: Page) => /data-state="(\w+)"/.exec(page.body)?.[1];
+const resultOn = (page: Page) => plain(/id="nbnid-result">([^<]*)</.exec(page.body)?.[1] ?? '');
+const choicesOn = (page: Page) => [...page.body.matchAll(/type="radio" name="replace" value="(\w+)" required>/g)].map(([, id]) => id);
+const nameOn = (page: Page, id: string) => plain(new RegExp(`<input [^>]*id="nbnid-${id}" [^>]*name="name" value="([^"]*)"`).exec(page.body)![1]);
 const keysOn = (page: Page) => [...page.body.matchAll(/data-key="(\w+)"/g)].map(([, id]) => id);
 
 const browsers = new Map<UserName, Promise<Browser>>();
@@ -345,11 +350,11 @@ class Next {
     }
 }
 
-async function answer(next: Next, name: UserName, action: 'approve' | 'deny'): Promise<Page> {
+async function answer(next: Next, name: UserName, action: 'approve' | 'deny' | 'replace', form: Record<string, string> = {}): Promise<Page> {
     const browser = await signedIn(name);
     const page = await browser.get(`/nbnid/${next.authcode}`);
     assert.equal(state(page), 'pending');
-    return browser.submit(page, '/nbnid/pair', { authcode: next.authcode, action });
+    return browser.submit(page, '/nbnid/pair', { authcode: next.authcode, action, ...form });
 }
 
 async function settled(next: Next, name: UserName, wanted: string): Promise<void> {
@@ -357,16 +362,34 @@ async function settled(next: Next, name: UserName, wanted: string): Promise<void
     await until(`the page to say ${wanted}`, 5, async () => state(await browser.get(`/nbnid/${next.authcode}`)) === wanted);
 }
 
-async function paired(name: UserName): Promise<Next> {
+async function paired(name: UserName, label = ''): Promise<Next> {
     const next = new Next();
     await next.pair();
-    await answer(next, name, 'approve');
+    await answer(next, name, 'approve', { name: label });
     assert.equal(await next.sign(), `OK ${USERS[name].plain}`);
     return next;
 }
 
+/** A new Next that waits for its SIGN, after the user chose to replace old. */
+async function replacing(old: Next, name: UserName): Promise<Next> {
+    const next = new Next();
+    await next.pair();
+    assert.equal(state(await answer(next, name, 'replace', { replace: old.id })), 'approved');
+    return next;
+}
+
+async function rename(next: Next, name: UserName, label: string): Promise<Page> {
+    const browser = await signedIn(name);
+    return browser.submit(await browser.get('/nbnid'), '/nbnid/name', { id: next.id, name: label });
+}
+
+async function rowCount(name: UserName): Promise<number> {
+    const [[{ number }]] = await db.execute<mysql.RowDataPacket[]>('SELECT COUNT(*) AS number FROM nbnid_keys WHERE sub = ?', [USERS[name].sub]);
+    return number;
+}
+
 async function stored(id: string): Promise<mysql.RowDataPacket | undefined> {
-    const [rows] = await db.execute<mysql.RowDataPacket[]>('SELECT *, last_seen_at > NOW() - INTERVAL 1 MINUTE AS recent FROM nbnid_keys WHERE key_id = ?', [id]);
+    const [rows] = await db.execute<mysql.RowDataPacket[]>('SELECT *, last_seen_at > NOW() - INTERVAL 1 MINUTE AS recent, created_at > NOW() - INTERVAL 1 MINUTE AS paired_now FROM nbnid_keys WHERE key_id = ?', [id]);
     return rows[0];
 }
 
@@ -563,20 +586,217 @@ test('the login check', async () => {
     }
 });
 
+test('the approve page, with and without Nexts', async () => {
+    await db.execute('DELETE FROM nbnid_keys WHERE sub = ?', [USERS.bob.sub]);
+    const bob = await signedIn('bob');
+    const actionsOn = (page: Page) => [...page.body.matchAll(/name="action" value="(\w+)"/g)].map(([, action]) => action);
+
+    const first = new Next();
+    await first.pair();
+    const empty = await bob.get(`/nbnid/${first.authcode}`);
+    assert.deepEqual([actionsOn(empty), choicesOn(empty)], [['approve', 'deny'], []]);
+    assert.match(empty.body, /<input [^>]*name="name"/);
+    await answer(first, 'bob', 'approve', { name: 'Kitchen table Next' });
+    await first.sign();
+    await settled(first, 'bob', 'paired');
+    assert.equal(resultOn(await bob.get(`/nbnid/${first.authcode}`)), 'Paired');
+    assert.equal((await stored(first.id))?.label, 'Kitchen table Next');
+
+    const second = await paired('bob');
+    assert.equal((await stored(second.id))?.label, null);
+
+    const third = new Next();
+    await third.pair();
+    const some = await bob.get(`/nbnid/${third.authcode}`);
+    assert.deepEqual(actionsOn(some), ['approve', 'replace', 'deny']);
+    assert.deepEqual(choicesOn(some).sort(), [first.id, second.id].sort());
+    assert.doesNotMatch(some.body, /\schecked/);
+    assert.ok(some.body.includes('Kitchen table Next') && some.body.includes(`>${second.id}<`));
+    assert.ok(!some.body.includes(`>${first.id}<`));
+    third.drop();
+});
+
+test('name, rename and clear', async () => {
+    const [next, same] = [await paired('alice'), await paired('alice', 'My black Next')];
+    for (const label of ['My black Next', 'My black Next', 'Desk emulator']) {
+        const page = await rename(next, 'alice', label);
+        assert.deepEqual([page.url, nameOn(page, next.id)], ['/nbnid', label]);
+        assert.equal((await stored(next.id))?.label, label);
+    }
+    for (const label of ['', 'x', ' \r\n\t ']) {
+        assert.equal(nameOn(await rename(next, 'alice', label), next.id), label.trim());
+        assert.equal((await stored(next.id))?.label, label.trim() || null);
+    }
+    assert.equal((await stored(same.id))?.label, 'My black Next');
+    assert.equal((await check(next)).status, 200);
+});
+
+test('odd names', async () => {
+    const next = await paired('alice');
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+    const names = [
+        ['<script>alert("1")</script> & \'2\'', '<script>alert("1")</script> & \'2\''],
+        ['{{csrfToken}} {{{body}}} &amp;', '{{csrfToken}} {{{body}}} &amp;'],
+        ['  \u{1F579}\uFE0F Zo\u00eb\u{1F47E}  ', '\u{1F579}\uFE0F Zo\u00eb\u{1F47E}'],
+        ['one\r\ntwo\tthree\u0000\u0085\u2028four', 'onetwothreefour'],
+        ['n'.repeat(65), 'n'.repeat(64)],
+        ['\u{1F47E}'.repeat(70), '\u{1F47E}'.repeat(64)],
+        ['n'.repeat(62) + family, 'n'.repeat(62)],
+        ['n'.repeat(59) + family, 'n'.repeat(59) + family],
+        ['n'.repeat(63) + ' end', 'n'.repeat(63)],
+    ];
+    for (const [given, kept] of names) {
+        const page = await rename(next, 'alice', given);
+        assert.equal((await stored(next.id))?.label, kept);
+        assert.equal(nameOn(page, next.id), kept);
+        assert.ok(!page.body.includes('<script>alert'));
+    }
+
+    await rename(next, 'alice', names[0][0]);
+    const other = await replacing(next, 'alice');
+    await other.sign();
+    await settled(other, 'alice', 'paired');
+    const page = await (await signedIn('alice')).get(`/nbnid/${other.authcode}`);
+    assert.equal(resultOn(page), `Replaced ${names[0][1]}`);
+    assert.ok(!page.body.includes('<script>alert'));
+});
+
+test("another user's Next cannot be named", async () => {
+    const [mine, theirs] = [await paired('alice', 'Mine'), await paired('bob')];
+    const bob = await signedIn('bob');
+    const page = await bob.get('/nbnid');
+    await bob.submit(page, '/nbnid/name', { id: mine.id, name: 'Not yours' });
+    assert.equal((await stored(mine.id))?.label, 'Mine');
+    for (const id of ['', 'Zo\u00eb', '0'.repeat(16)]) {
+        assert.equal((await bob.submit(page, '/nbnid/name', { id, name: 'Nobody' })).status, 200);
+    }
+    assert.equal((await bob.request('POST', '/nbnid/name', { id: theirs.id, name: 'No token' })).status, 403);
+    assert.equal((await stored(theirs.id))?.label, null);
+});
+
+test('replace keeps the name and the row, and ends the old key', async () => {
+    for (const label of ['Travel Next', '']) {
+        const old = await paired('alice', label);
+        await db.execute(`UPDATE nbnid_keys SET created_at = NOW() - INTERVAL 9 DAY, last_seen_at = NOW() - INTERVAL 8 DAY,
+            last_address = '192.0.2.9' WHERE key_id = ?`, [old.id]);
+        const rows = await rowCount('alice');
+
+        const next = await replacing(old, 'alice');
+        assert.ok(await stored(old.id));
+        assert.equal(await stored(next.id), undefined);
+        assert.equal(await next.sign(), `OK ${USERS.alice.plain}`);
+        await settled(next, 'alice', 'paired');
+        const alice = await signedIn('alice');
+        assert.equal(resultOn(await alice.get(`/nbnid/${next.authcode}`)), `Replaced ${label || old.id}`);
+
+        assert.equal(await rowCount('alice'), rows);
+        assert.equal(await stored(old.id), undefined);
+        const row = await stored(next.id);
+        assert.deepEqual([row?.sub, row?.hmac_key, row?.last_address, row?.label, row?.recent, row?.paired_now],
+            [USERS.alice.sub, next.key.toString('hex'), '127.0.0.1', label || null, 1, 1]);
+        assert.deepEqual(await check(old), { status: 403, body: { error: 'invalid_key' } });
+        assert.deepEqual(await check(next), { status: 200, body: { sub: USERS.alice.sub } });
+    }
+});
+
+test('a pairing that does not finish leaves the old key working', async () => {
+    const old = await paired('alice', 'Still here');
+    const rows = await rowCount('alice');
+
+    const denied = new Next();
+    await denied.pair();
+    await answer(denied, 'alice', 'deny', { replace: old.id });
+    assert.equal(await denied.line(), 'ERR Denied');
+
+    const silent = await replacing(old, 'alice');
+    assert.match(await silent.line(), /^NONCE /);
+    assert.equal(await silent.line(PAIR_SECONDS + 3), 'ERR Expired');
+
+    const dropped = await replacing(old, 'alice');
+    assert.match(await dropped.line(), /^NONCE /);
+    dropped.drop();
+    await settled(dropped, 'alice', 'ended');
+
+    const wrong = await replacing(old, 'alice');
+    await wrong.line();
+    wrong.send(`SIGN ${'0'.repeat(64)}\n`);
+    assert.equal(await wrong.line(), 'ERR Bad');
+    await settled(wrong, 'alice', 'failed');
+
+    for (const next of [denied, silent, dropped, wrong]) assert.equal(await stored(next.id), undefined);
+    assert.equal(await rowCount('alice'), rows);
+    assert.equal((await stored(old.id))?.label, 'Still here');
+    assert.equal((await check(old)).status, 200);
+});
+
+test("Replace without one of the user's own Nexts leaves the pairing pending", async () => {
+    const [mine, theirs] = [await paired('alice'), await paired('bob')];
+    const next = new Next();
+    await next.pair();
+    for (const form of [{}, { replace: '' }, { replace: theirs.id }, { replace: '0'.repeat(16) }, { replace: 'Zo\u00eb' }]) {
+        const page = await answer(next, 'alice', 'replace', form as Record<string, string>);
+        assert.equal(state(page), 'pending');
+        assert.match(page.body, /alert-danger/);
+    }
+    assert.equal(next.unread, '');
+    assert.equal((await check(theirs)).status, 200);
+
+    await answer(next, 'alice', 'replace', { replace: mine.id });
+    assert.equal(await next.sign(), `OK ${USERS.alice.plain}`);
+    assert.equal((await stored(next.id))?.sub, USERS.alice.sub);
+    assert.equal(await stored(mine.id), undefined);
+});
+
+test('the Next to replace is removed in the meantime', async () => {
+    const old = await paired('alice', 'Gone before SIGN');
+    const next = await replacing(old, 'alice');
+    const alice = await signedIn('alice');
+    await alice.submit(await alice.get('/nbnid'), '/nbnid/remove', { id: old.id });
+    assert.equal(await stored(old.id), undefined);
+    const rows = await rowCount('alice');
+
+    assert.equal(await next.sign(), `OK ${USERS.alice.plain}`);
+    await settled(next, 'alice', 'paired');
+    assert.equal(resultOn(await alice.get(`/nbnid/${next.authcode}`)), 'Paired');
+    assert.equal(await rowCount('alice'), rows + 1);
+    assert.equal((await stored(next.id))?.label, 'Gone before SIGN');
+    assert.equal((await check(next)).status, 200);
+});
+
+test('a name is not in the log when the database fails', async () => {
+    const next = await paired('alice');
+    const label = 'Name for a broken table';
+    secrets.add(label);
+    const alice = await signedIn('alice');
+    const page = await alice.get('/nbnid');
+    await db.query('ALTER TABLE nbnid_keys RENAME COLUMN label TO away');
+    try {
+        assert.equal((await alice.submit(page, '/nbnid/name', { id: next.id, name: label })).status, 500);
+        await until('the error in the log', 5, async () => output.includes('name not stored: ER_BAD_FIELD_ERROR'));
+    } finally {
+        await db.query('ALTER TABLE nbnid_keys RENAME COLUMN away TO label');
+    }
+});
+
 test('limits on sockets and on PAIR', async () => {
     const idle = Array.from({ length: MAX_SOCKETS + 5 }, () => new Next());
     await until('the extra sockets to close', 5, async () => idle.filter((next) => next.closed).length === 5);
     for (const next of idle) next.drop();
-    await sleep(300);
+    await until('room for a socket', 5, async () => {
+        const next = new Next();
+        next.send('HELLO\n');
+        return await next.line(1) === 'ERR Bad';
+    });
 
     let accepted = 0;
-    for (; accepted <= PAIRS_PER_MINUTE; accepted++) {
+    // The count can start again once during the loop
+    for (; accepted <= 2 * PAIRS_PER_MINUTE; accepted++) {
         const next = new Next();
         const line = await next.pair();
         next.drop();
         if (line === 'ERR Bad') break;
     }
-    assert.ok(accepted < PAIRS_PER_MINUTE);
+    assert.ok(accepted <= 2 * PAIRS_PER_MINUTE);
 });
 
 test('no secret is in a log', () => {

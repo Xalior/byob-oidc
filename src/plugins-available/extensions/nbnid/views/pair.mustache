@@ -7,14 +7,54 @@
                     {{#pending}}
                     <p class="display-4 font-monospace" id="nbnid-check">{{check}}</p>
                     <p>Approve only if your Next shows this code.</p>
+                    {{^nexts.length}}
                     <form method="POST" action="/nbnid/pair?_csrf={{csrfToken}}">
                         <input type="hidden" name="authcode" value="{{authcode}}">
+                        <div class="text-start mb-3">
+                            <label class="form-label" for="nbnid-name">Name (optional)</label>
+                            <input class="form-control" id="nbnid-name" type="text" name="name" maxlength="128" autocomplete="off">
+                        </div>
                         <button class="btn btn-primary" type="submit" name="action" value="approve">Approve</button>
                         <button class="btn btn-secondary" type="submit" name="action" value="deny">Deny</button>
                     </form>
+                    {{/nexts.length}}
+                    {{#nexts.length}}
+                    <section class="border rounded p-3 mb-4 text-start" aria-labelledby="nbnid-new">
+                        <h2 class="h5" id="nbnid-new">New Next</h2>
+                        <form method="POST" action="/nbnid/pair?_csrf={{csrfToken}}">
+                            <input type="hidden" name="authcode" value="{{authcode}}">
+                            <div class="mb-3">
+                                <label class="form-label" for="nbnid-name">Name (optional)</label>
+                                <input class="form-control" id="nbnid-name" type="text" name="name" maxlength="128" autocomplete="off">
+                            </div>
+                            <button class="btn btn-primary w-100" type="submit" name="action" value="approve">Approve</button>
+                        </form>
+                    </section>
+                    <section class="border border-danger rounded p-3 mb-4 text-start" aria-labelledby="nbnid-replace">
+                        <h2 class="h5" id="nbnid-replace">Replace a Next</h2>
+                        <form method="POST" action="/nbnid/pair?_csrf={{csrfToken}}">
+                            <input type="hidden" name="authcode" value="{{authcode}}">
+                            {{#nexts}}
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" id="nbnid-{{id}}" type="radio" name="replace" value="{{id}}" required>
+                                <label class="form-check-label d-block text-break" for="nbnid-{{id}}">
+                                    <span class="{{^label}}font-monospace{{/label}}">{{name}}</span>
+                                    <small class="d-block text-body-secondary">Last seen {{seen}}</small>
+                                </label>
+                            </div>
+                            {{/nexts}}
+                            <p class="fw-bold text-danger" id="nbnid-warning">Its old key stops working.</p>
+                            <button class="btn btn-danger w-100" type="submit" name="action" value="replace" aria-describedby="nbnid-warning">Replace</button>
+                        </form>
+                    </section>
+                    <form method="POST" action="/nbnid/pair?_csrf={{csrfToken}}">
+                        <input type="hidden" name="authcode" value="{{authcode}}">
+                        <button class="btn btn-secondary w-100" type="submit" name="action" value="deny">Deny</button>
+                    </form>
+                    {{/nexts.length}}
                     {{/pending}}
                     {{#waiting}}<p class="mb-0">Waiting for the Next</p>{{/waiting}}
-                    {{#paired}}<p class="mb-0">Paired</p>{{/paired}}
+                    {{#paired}}<p class="mb-0 text-break" id="nbnid-result">{{#replaced}}Replaced {{replaced}}{{/replaced}}{{^replaced}}Paired{{/replaced}}</p>{{/paired}}
                     {{#denied}}<p class="mb-0">Denied</p>{{/denied}}
                     {{#failed}}<p class="mb-0">Pairing failed</p>{{/failed}}
                     {{#ended}}<p class="mb-0">Pairing expired or closed</p>{{/ended}}

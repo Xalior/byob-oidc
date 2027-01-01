@@ -39,7 +39,11 @@ When a setting, the key file or the table is missing, the server logs a warning 
 
 The Next connects and sends its public key within 10 seconds. The server makes an authcode, gets a QR code for `https://<HOSTNAME>/nbnid/<authcode>` and sends it to the Next. The user scans it, logs in, compares the check code and presses Approve or Deny.
 
-After Approve, the Next proves that it has the key, and only then does the server store it. The page shows the result for a minute.
+A user who already has paired Nexts can press Replace instead of Approve, after choosing one of them. Use it for a Next that pairs again. The Next keeps its name and its place in the list, and gets the new key. Its old key stops working.
+
+After Approve or Replace, the Next proves that it has the key, and only then does the server change the table. When the pairing does not finish, a Next chosen for Replace keeps its old key. The page shows the result for a minute.
+
+If the user removes the chosen Next before the proof arrives, the server stores the new key as a new Next with the same name.
 
 Pairings in progress are only in memory. A restart ends them, and so does a closed socket. The Next gets `ERR Bad` when its proof is wrong, when it sends a line that is not valid, when it is over the limit, and when the QR API or the database fails.
 
@@ -47,12 +51,18 @@ Pairings in progress are only in memory. A restart ends them, and so does a clos
 
 | Page | What it is |
 |---|---|
-| `GET /nbnid/<authcode>` | The check code, Approve and Deny |
-| `GET /nbnid` | The user's own Nexts, each with Remove |
+| `GET /nbnid/<authcode>` | The check code, Approve with an optional name, Replace with a list of the user's Nexts, and Deny |
+| `GET /nbnid` | The user's own Nexts, each with its name, Save and Remove |
 
 No other page links to `/nbnid`.
 
 The server's access log shows `/nbnid/-` in place of the authcode. A reverse proxy in front of the server writes its own log, with the full path. With `DEBUG_AUTH=true` the server prints login sessions, and a session holds the path that the user returns to.
+
+## Names
+
+A user can give each of their Nexts a name and change it at any time. A Next without a name appears in the Replace list by its key ID.
+
+A name is text for its owner to read, and nothing matches on it. Two Nexts can have the same name. The server keeps up to 64 characters, and takes out line breaks, control characters and spaces at the ends. It never refuses a name. Names do not go to the Next, to other services or to the log.
 
 ## Login check for services
 

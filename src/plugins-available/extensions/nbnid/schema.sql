@@ -5,5 +5,6 @@ CREATE TABLE nbnid_keys (
     created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_seen_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_address VARCHAR(45)  CHARACTER SET ascii   COLLATE ascii_bin   NOT NULL,
+    label        VARCHAR(64)  CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,
     INDEX nbnid_keys_sub (sub)
 );

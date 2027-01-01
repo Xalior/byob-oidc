@@ -3,18 +3,26 @@ import express, { type Application, type NextFunction, type Request, type Respon
 import { Client } from '../../../models/clients.ts';
 import { getProvider } from '../../../plugins/registry.ts';
 import { plainAddress } from './address.ts';
-import { plainDisplayName } from './display.ts';
+import { plainDisplayName, plainLabel } from './display.ts';
 import { macMatches, sameText } from './keys.ts';
 import type { PairingServer } from './pairing.ts';
 import type { Settings } from './settings.ts';
-import { findKey, listKeys, markSeen, removeKey } from './store.ts';
+import { findKey, listKeys, markSeen, removeKey, setLabel } from './store.ts';
 
 const view = (name: string) => fileURLToPath(new URL(`./views/${name}.mustache`, import.meta.url));
+const KEY_ID = /^[0-9a-f]{16}$/;
 const shownTime = (time: Date) => `${time.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
 // A form's token is in its action URL: the core checks CSRF before the plugin can parse a body.
 const form = express.urlencoded({ extended: false, limit: '4kb' });
 const json = express.json({ limit: '4kb' });
+
+/** sub's Nexts as the pages show them. */
+async function shownNexts(sub: string) {
+    return (await listKeys(sub)).map((next) => ({
+        ...next, paired: shownTime(next.paired), seen: shownTime(next.seen), name: next.label ?? next.id,
+    }));
+}
 
 type Handler = (req: Request, res: Response) => Promise<unknown>;
 const guarded = (handler: Handler) => (req: Request, res: Response, next: NextFunction) => {
@@ -70,17 +78,22 @@ export function registerRoutes(app: Application, settings: Settings, pairings: P
     app.get('/nbnid', guarded(async (req, res) => {
         const sub = userOrLogin(req, res, '/nbnid');
         if (!sub) return;
-        const nexts = (await listKeys(sub)).map((next) => ({
-            ...next, paired: shownTime(next.paired), seen: shownTime(next.seen),
-        }));
-        await res.render(view('nexts'), { nexts });
+        await res.render(view('nexts'), { nexts: await shownNexts(sub) });
+    }));
+
+    app.post('/nbnid/name', form, guarded(async (req, res) => {
+        const sub = userOrLogin(req, res, '/nbnid');
+        if (!sub) return;
+        const id = field(req, 'id');
+        if (KEY_ID.test(id) && await setLabel(id, sub, plainLabel(field(req, 'name')))) req.flash('success', 'Saved');
+        res.redirect(303, '/nbnid');
     }));
 
     app.post('/nbnid/remove', form, guarded(async (req, res) => {
         const sub = userOrLogin(req, res, '/nbnid');
         if (!sub) return;
         const id = field(req, 'id');
-        if (/^[0-9a-f]{16}$/.test(id) && await removeKey(id, sub)) req.flash('success', 'Removed');
+        if (KEY_ID.test(id) && await removeKey(id, sub)) req.flash('success', 'Removed');
         res.redirect(303, '/nbnid');
     }));
 
@@ -97,7 +110,8 @@ export function registerRoutes(app: Application, settings: Settings, pairings: P
         if (waiting) res.set('refresh', '1');
         if (!pairing) res.status(404);
         await res.render(view('pair'), {
-            authcode, state, waiting, check: pairing?.check,
+            authcode, state, waiting, check: pairing?.check, replaced: pairing?.replaced,
+            nexts: state === 'pending' ? await shownNexts(sub) : [],
             [state]: true,
         });
     }));
@@ -108,7 +122,14 @@ export function registerRoutes(app: Application, settings: Settings, pairings: P
         const sub = userOrLogin(req, res, path);
         if (!sub) return;
         const action = field(req, 'action');
-        if (action === 'approve') pairings.approve(authcode, sub, await displayName(req, sub));
+        if (action === 'approve') {
+            pairings.approve(authcode, sub, await displayName(req, sub), plainLabel(field(req, 'name')));
+        }
+        if (action === 'replace') {
+            const old = (await listKeys(sub)).find((next) => next.id === field(req, 'replace'));
+            if (old) pairings.approve(authcode, sub, await displayName(req, sub), old.label, old.id);
+            else if (pairings.look(authcode, sub)?.state === 'pending') req.flash('error', 'No Next selected');
+        }
         if (action === 'deny') pairings.deny(authcode, sub);
         res.redirect(303, path);
     }));
@@ -125,7 +146,7 @@ export function registerRoutes(app: Application, settings: Settings, pairings: P
         const address = plainAddress(field(req, 'address'));
         if (bad || !id || !nonce || !mac || !address) return res.status(400).json({ error: 'invalid_request' });
 
-        const stored = /^[0-9a-f]{16}$/.test(id) ? await findKey(id, settings.trustDays) : null;
+        const stored = KEY_ID.test(id) ? await findKey(id, settings.trustDays) : null;
         const right = macMatches(stored?.key ?? Buffer.alloc(16), clientId, nonce, mac);
         if (!stored || !right || !await mayLogIn(req, stored.sub)) return res.status(403).json({ error: 'invalid_key' });
         if (!stored.fresh || stored.address !== address || !await markSeen(id)) {

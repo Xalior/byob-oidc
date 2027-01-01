@@ -1,34 +1,38 @@
 <div class="container">
     <h1 class="h3 text-center mb-4">Your Nexts</h1>
     {{#nexts.length}}
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th scope="col">Key</th>
-                    <th scope="col">Paired</th>
-                    <th scope="col">Last seen</th>
-                    <th scope="col">Address</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                {{#nexts}}
-                <tr data-key="{{id}}">
-                    <td class="font-monospace">{{id}}</td>
-                    <td>{{paired}}</td>
-                    <td>{{seen}}</td>
-                    <td>{{address}}</td>
-                    <td class="text-end">
-                        <form method="POST" action="/nbnid/remove?_csrf={{csrfToken}}">
-                            <input type="hidden" name="id" value="{{id}}">
-                            <button class="btn btn-danger btn-sm" type="submit">Remove</button>
-                        </form>
-                    </td>
-                </tr>
-                {{/nexts}}
-            </tbody>
-        </table>
+    <div class="row row-cols-1 row-cols-lg-2 g-3 justify-content-center">
+        {{#nexts}}
+        <div class="col" data-key="{{id}}">
+            <div class="card h-100">
+                <div class="card-body">
+                    <form class="mb-3" method="POST" action="/nbnid/name?_csrf={{csrfToken}}">
+                        <input type="hidden" name="id" value="{{id}}">
+                        <label class="form-label" for="nbnid-{{id}}">Name</label>
+                        <div class="input-group">
+                            {{! 64 characters are at most 128 UTF-16 units, which maxlength counts }}
+                            <input class="form-control" id="nbnid-{{id}}" type="text" name="name" value="{{label}}" maxlength="128" autocomplete="off">
+                            <button class="btn btn-primary" type="submit">Save</button>
+                        </div>
+                    </form>
+                    <dl class="row mb-2">
+                        <dt class="col-4">Key</dt>
+                        <dd class="col-8 font-monospace text-break">{{id}}</dd>
+                        <dt class="col-4">Paired</dt>
+                        <dd class="col-8">{{paired}}</dd>
+                        <dt class="col-4">Last seen</dt>
+                        <dd class="col-8">{{seen}}</dd>
+                        <dt class="col-4">Address</dt>
+                        <dd class="col-8 text-break">{{address}}</dd>
+                    </dl>
+                    <form class="text-end" method="POST" action="/nbnid/remove?_csrf={{csrfToken}}">
+                        <input type="hidden" name="id" value="{{id}}">
+                        <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {{/nexts}}
     </div>
     {{/nexts.length}}
     {{^nexts.length}}

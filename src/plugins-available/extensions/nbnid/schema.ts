@@ -9,4 +9,5 @@ export const nbnid_keys = mysqlTable('nbnid_keys', {
     created_at: timestamp('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
     last_seen_at: timestamp('last_seen_at').notNull().default(sql`CURRENT_TIMESTAMP`),
     last_address: varchar('last_address', { length: 45 }).notNull(),
+    label: varchar('label', { length: 64 }),
 }, (table) => [index('nbnid_keys_sub').on(table.sub)]);
