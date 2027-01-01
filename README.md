@@ -135,7 +135,7 @@ The plugin type supports custom routes, middleware, OIDC claims/scopes, and acco
 | `SITE_NAME` | `OIDC Provider` | Display name used in emails, titles, and content |
 | `PORT` | `5000` | HTTP listen port |
 | `SESSION_SECRET` | `session-secret` | Secret for express-session encryption |
-| `COOKIE_KEYS` | *(required)* | Comma-separated cookie encryption keys |
+| `COOKIE_KEYS` | *(required)* | Comma-separated keys that sign the login cookies. Make each with `openssl rand -hex 32` |
 
 ### Plugin Selection
 

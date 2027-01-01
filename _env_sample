@@ -23,8 +23,10 @@ BIND_ADDRESS=0.0.0.0
 # Session encryption secret
 SESSION_SECRET=your-secure-session-secret
 
-# Cookie encryption keys (comma-separated, rotate by adding new keys at the start)
-COOKIE_KEYS=some secret key,and also the old rotated away some time ago,and one more
+# Required. Keys that sign the login cookies, comma-separated. Make each one with:
+#   openssl rand -hex 32
+# To rotate, add a new key at the start and remove the last one later.
+COOKIE_KEYS=
 
 # -----------------------------------------------------------------------------
 # Plugin Selection

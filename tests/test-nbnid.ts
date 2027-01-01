@@ -164,7 +164,7 @@ before(async () => {
         PATH: process.env.PATH, HOME: process.env.HOME, NODE_EXTRA_CA_CERTS: path.join(work, 'tls.crt'),
         HOSTNAME: host, PORT: String(corePort), BIND_ADDRESS: '127.0.0.1', SITE_NAME: 'Test', DATABASE_URL: databaseUrl,
         CACHE_URL: `redis://127.0.0.1:${redisPort}/`, SMTP_HOST: '127.0.0.1', SMTP_PORT: '9', MFA: 'none',
-        CLIENT_ID: 'SELF', CLIENT_SECRET: 'self-secret', CLIENT_FEATURES_REGISTRATION: 'false',
+        COOKIE_KEYS: randomBytes(16).toString('hex'), CLIENT_ID: 'SELF', CLIENT_SECRET: 'self-secret', CLIENT_FEATURES_REGISTRATION: 'false',
         EXTENSIONS: 'nbnid', NBNID_PAIR_HOST: '127.0.0.1', NBNID_PAIR_PORT: String(pairPort), NBNID_SERVER_KEY_FILE: keyFile,
         NBNID_QR_API_URL: `http://127.0.0.1:${qrPort}/api/qr`, NBNID_QR_API_TOKEN: QR_TOKEN,
         NBNID_PAIR_SECONDS: String(PAIR_SECONDS), NBNID_PAIRS_PER_MINUTE: String(PAIRS_PER_MINUTE),

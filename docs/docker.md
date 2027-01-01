@@ -46,7 +46,7 @@ docker run -p 5000:5000 \
   -e NODE_ENV=production \
   -e HOSTNAME=id.example.com \
   -e SESSION_SECRET=your-secure-secret \
-  -e COOKIE_KEYS="key1,key2,key3" \
+  -e COOKIE_KEYS=your-own-cookie-key \
   -e PROVIDER=simple-sql \
   -e SESSION=redis \
   -e THEME=nbn24 \

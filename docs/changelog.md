@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- `COOKIE_KEYS` had no effect. The server signed its login cookies with three keys from the source code, which are public. It now signs them with the keys in `COOKIE_KEYS`. **The server does not start without `COOKIE_KEYS`, or with a key from the old `_env_sample`.** Make a key with `openssl rand -hex 32`. Everyone has to log in again after the upgrade.
+
 ## Release v0.5.2
 
 ### Fixed

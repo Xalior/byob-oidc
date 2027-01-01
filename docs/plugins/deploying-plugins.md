@@ -123,6 +123,7 @@ Your theme's `assetsDir()` must return a valid absolute path. The core mounts it
 | `MODE` | `dev` or `prod` | `dev` |
 | `PORT` | Server port | `5000` |
 | `SESSION_SECRET` | Express session secret | `session-secret` |
+| `COOKIE_KEYS` | Comma-separated keys that sign the login cookies | _(required)_ |
 | `CLIENT_ID` | OIDC client ID | `SELF` |
 | `CLIENT_SECRET` | OIDC client secret | `SELF_SECRET` |
 | `SMTP_HOST` | SMTP relay hostname | _(required for email)_ |

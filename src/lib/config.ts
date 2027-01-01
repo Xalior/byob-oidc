@@ -7,6 +7,9 @@ const DEFAULT_THEME = 'nbn24';
 // Load environment variables from .env file
 dotenv.config();
 
+// The sample settings had these keys, so they are public
+const PUBLIC_COOKIE_KEYS = ['some secret key', 'and also the old rotated away some time ago', 'and one more'];
+
 export const env = createEnv({
     server: {
         // Core
@@ -17,6 +20,11 @@ export const env = createEnv({
         BIND_ADDRESS: z.string().default('0.0.0.0'),
         LOGIN_LABEL: z.string().optional(),
         SESSION_SECRET: z.string().default('session-secret'),
+        COOKIE_KEYS: z.string()
+          .transform((s) => s.split(',').map((key) => key.trim()).filter(Boolean))
+          .refine((keys) => keys.length > 0, "COOKIE_KEYS must not be empty")
+          .refine((keys) => !keys.some((key) => PUBLIC_COOKIE_KEYS.includes(key)),
+            "COOKIE_KEYS has a key from the old sample settings, which are public. Make your own with: openssl rand -hex 32"),
         CLIENT_ID: z.string().default('SELF'),
         CLIENT_SECRET: z.string().default('SELF_SECRET'),
 
@@ -84,6 +92,8 @@ export interface AppConfig {
     bind_address: string;
     login_label: string | undefined;
     session_secret: string;
+    /** Signs oidc-provider's cookies. The first key signs; all of them verify. */
+    cookie_keys: string[];
     client_id: string;
     client_secret: string;
     // Plugin selectors
@@ -134,6 +144,7 @@ export const config: AppConfig = {
     bind_address: env.BIND_ADDRESS,
     login_label: env.LOGIN_LABEL,
     session_secret: env.SESSION_SECRET,
+    cookie_keys: env.COOKIE_KEYS,
     client_id: env.CLIENT_ID,
     client_secret: env.CLIENT_SECRET,
 

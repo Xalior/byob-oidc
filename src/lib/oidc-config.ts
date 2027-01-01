@@ -97,7 +97,7 @@ export function buildOIDCConfig(appConfig: AppConfig) {
         },
 
         cookies: {
-            keys: ['some secret key', 'and also the old rotated away some time ago', 'and one more'],
+            keys: appConfig.cookie_keys,
         },
 
         claims: {
