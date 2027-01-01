@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Release v0.5.0
 
 ### Added
 - New `nbnid` extension. It pairs ZX Spectrum Nexts with accounts and tells other services which account a Next belongs to. Users can name their Nexts, and can replace one when it pairs again. See [The nbnid extension](plugins/nbnid.md).
