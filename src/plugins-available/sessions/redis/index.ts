@@ -13,7 +13,7 @@ const plugin: SessionPlugin = {
             throw new Error('Redis session plugin requires CACHE_URL environment variable');
         }
         createConnection(cacheUrl);
-        console.log('cache: ' + cacheUrl);
+        console.log(`cache: ${cacheUrl.replace(/\/\/.*@/, '//***@')}`);
     },
 
     async shutdown() {

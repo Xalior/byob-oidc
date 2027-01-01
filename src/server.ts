@@ -134,6 +134,10 @@ try {
     const app: Application = express();
 
     // Logger
+    // Queries stay out of the access log: they hold reset codes, login codes and CSRF tokens
+    const withoutQuery = (address: string | undefined): string | undefined => address?.split('?')[0];
+    morgan.token('url', (req: Request) => withoutQuery(req.originalUrl || req.url));
+    morgan.token('referrer', (req: Request) => withoutQuery(req.headers.referer));
     app.use(morgan('combined', { stream: log.logstream }));
 
     // Session
@@ -325,8 +329,8 @@ try {
     oidcProvider.proxy = true;
 
     oidcProvider.addListener('server_error', (ctx: any, error: any) => {
-        console.log(ctx, error);
-        console.error(JSON.stringify(error, null, 2));
+        // Not ctx itself: it holds the request's cookies and credentials
+        console.error(`ERROR: ${ctx.method} ${ctx.path}`, error);
     });
 
     // HTTPS redirect
@@ -407,13 +411,14 @@ try {
     // ── 12. Error handling (must be last) ──────────────────────────────
     app.use((err: any, req: Request, res: Response, next: NextFunction) => {
         if (err.code === 'EBADCSRFTOKEN') {
-            console.error(`ERROR: CSRF token validation failed - IP:${req.ip} - ${req.method} ${req.originalUrl} - ${req.body ? JSON.stringify(req.body) : ''}`);
+            console.error(`ERROR: CSRF token validation failed - IP:${req.ip} - ${req.method} ${req.path}`);
             return res.status(403).render('error', {
                 message: 'Security validation failed. Please try again.'
             });
         }
 
-        console.error(err);
+        // Not err itself: a parser's error holds the form, and a database error holds the query
+        console.error(err?.stack ?? err);
         res.status(500).render('error', {});
     });
 } catch (err) {

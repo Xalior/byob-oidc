@@ -1,5 +1,14 @@
 # Changelog
 
+## Release v0.5.2
+
+### Fixed
+- A form that failed the CSRF check went to the log in full. For the login form, that included the typed password.
+- An error in the OIDC provider printed the whole request to the log, with its cookies and client credentials.
+- Other server errors could print the submitted form or the database query to the log.
+- The access log kept the query of each address, with password reset codes, confirmation codes, login codes and CSRF tokens. It now logs the path only.
+- The `redis` session plugin printed the password in `CACHE_URL` at every start.
+
 ## Release v0.5.1
 
 ### Fixed
