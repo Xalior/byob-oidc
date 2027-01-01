@@ -1,5 +1,11 @@
 # Changelog
 
+## Release v0.5.1
+
+### Fixed
+- The server printed its whole configuration to the log at every start, with the database URL, session secret, client secret and SMTP password in it.
+- Docker images held the local `.env` file. `COPY . .` copied it from the folder the image was built in. `.env` is now in `.dockerignore`, so give a container its settings through its environment.
+
 ## Release v0.5.0
 
 ### Added
